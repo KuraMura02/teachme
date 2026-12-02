@@ -45,14 +45,24 @@
             <!-- Схема -->
             <section>
                 <h2>Схема</h2>
-                <ol class="lesson-diagram">
+                <p>Связи между ключевыми понятиями из конспекта.</p>
+                <ol class="lesson-diagram" aria-label="Связи ключевых понятий конспекта">
                     {% for step in lesson.diagram %}
                         <li>
-                            <strong>{{ step.label }}</strong>
-                            <p>{{ step.description }}</p>
+                            <button
+                                type="button"
+                                class="lesson-diagram-node"
+                                data-label="{{ step.label }}"
+                                data-description="{{ step.description }}"
+                                aria-pressed="false"
+                            >
+                                <strong class="lesson-diagram-label">{{ step.label }}</strong>
+                                <span>Нажмите, чтобы посмотреть связь</span>
+                            </button>
                         </li>
                     {% endfor %}
                 </ol>
+                <p class="lesson-diagram-detail" data-diagram-detail aria-live="polite"></p>
             </section>
 
             <!-- Карточки -->

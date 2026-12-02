@@ -1,6 +1,21 @@
 (function () {
     "use strict";
 
+    const diagramNodes = Array.from(document.querySelectorAll(".lesson-diagram-node"));
+    const diagramDetail = document.querySelector("[data-diagram-detail]");
+    if (diagramNodes.length && diagramDetail) {
+        const selectDiagramNode = (selected) => {
+            diagramNodes.forEach((node) => {
+                const active = node === selected;
+                node.classList.toggle("selected", active);
+                node.setAttribute("aria-pressed", String(active));
+            });
+            diagramDetail.textContent = `${selected.dataset.label}: ${selected.dataset.description}`;
+        };
+        diagramNodes.forEach((node) => node.addEventListener("click", () => selectDiagramNode(node)));
+        selectDiagramNode(diagramNodes[0]);
+    }
+
     const dataElement = document.getElementById("lesson-visualization-data");
     const section = document.getElementById("lesson-visualization");
     if (!dataElement || !section) return;
@@ -11,14 +26,12 @@
     } catch (_error) {
         return;
     }
-    if (!visualization || visualization.type === "none") return;
+    if (!visualization || typeof visualization !== "object" || visualization.type === "none") return;
 
     const title = section.querySelector("[data-visualization-title]");
     const description = section.querySelector("[data-visualization-description]");
     const content = section.querySelector("[data-visualization-content]");
-    title.textContent = visualization.title;
-    description.textContent = visualization.description;
-    section.hidden = false;
+    if (!title || !description || !content) return;
 
     const element = (tag, text, className) => {
         const node = document.createElement(tag);
@@ -40,14 +53,14 @@
     function renderWave(config) {
         const frequency = element("input");
         frequency.type = "range";
-        frequency.min = "20";
-        frequency.max = "2000";
-        frequency.step = "10";
+        frequency.min = "0.1";
+        frequency.max = "10";
+        frequency.step = "0.1";
         frequency.value = String(config.frequency);
         const amplitude = element("input");
         amplitude.type = "range";
         amplitude.min = "0.1";
-        amplitude.max = "2";
+        amplitude.max = "5";
         amplitude.step = "0.1";
         amplitude.value = String(config.amplitude);
 
@@ -66,8 +79,8 @@
             amplitudeValue.textContent = a.toFixed(1);
             const points = [];
             for (let x = 0; x <= 720; x += 3) {
-                const time = (x / 720) * 0.01;
-                const y = 120 - Math.sin(2 * Math.PI * f * time) * a * 48; 
+                const phase = (x / 720) * Math.PI * 2 * f;
+                const y = 120 - Math.sin(phase) * a * 18;
                 points.push(`${x === 0 ? "M" : "L"}${x} ${y.toFixed(2)}`);
             }
             curve.setAttribute("d", points.join(" "));
@@ -149,11 +162,38 @@
         select.dispatchEvent(new Event("change"));
     }
 
+    const isNumber = (value) => typeof value === "number" && Number.isFinite(value);
+    const isText = (value) => typeof value === "string" && value.trim() !== "";
+    const isList = (value, min, max) => Array.isArray(value) && value.length >= min && value.length <= max;
+    const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+    // Те же формы и лимиты, что проверяет normalize_visualization() в study/services.py.
+    const validators = {
+        wave: (c) => isNumber(c.frequency) && c.frequency >= 0.1 && c.frequency <= 10
+            && isNumber(c.amplitude) && c.amplitude >= 0.1 && c.amplitude <= 5,
+        sorting: (c) => isList(c.items, 3, 12) && c.items.every(isText),
+        graph: (c) => isList(c.points, 2, 20) && c.points.every((p) => isObject(p) && isNumber(p.x) && isNumber(p.y)),
+        process: (c) => isList(c.steps, 2, 10) && c.steps.every(isText),
+        comparison: (c) => isList(c.comparisons, 2, 4)
+            && c.comparisons.every((item) => isObject(item) && isText(item.label) && isText(item.value)),
+    };
     const renderers = { wave: renderWave, sorting: renderSorting, graph: renderGraph, process: renderProcess, comparison: renderComparison };
-    const render = renderers[visualization.type];
-    if (!render) {
-        section.hidden = true;
+
+    const kind = visualization.type;
+    const config = visualization.config;
+    const render = Object.prototype.hasOwnProperty.call(renderers, kind) ? renderers[kind] : null;
+    if (!render || !isObject(config) || !validators[kind](config)) {
+        console.warn("Визуализация не показана: неизвестный тип или неверный config.");
         return;
     }
-    render(visualization.config);
+    try {
+        render(config);
+    } catch (error) {
+        content.replaceChildren();
+        console.warn("Не удалось отрисовать визуализацию.", error);
+        return;
+    }
+    // Блок показываем только после успешной отрисовки, чтобы не оставлять пустой заголовок.
+    title.textContent = typeof visualization.title === "string" ? visualization.title : "";
+    description.textContent = typeof visualization.description === "string" ? visualization.description : "";
+    section.hidden = false;
 })();

@@ -329,13 +329,121 @@ nav a[aria-current="page"] {
 
 /* Lesson page: дополнительные элементы в общем стиле Teach Me */
 
+.lesson-diagram {
+    display: flex;
+    align-items: stretch;
+    gap: 30px;
+    margin: 20px 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: diagram-node;
+}
+
 .lesson-diagram li {
-    margin-bottom: 18px;
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--primary);
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 3px 12px rgb(15 23 42 / 6%);
+    counter-increment: diagram-node;
+}
+
+.lesson-diagram-node {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    min-height: 105px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 42px 16px 16px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+}
+
+.lesson-diagram-node span {
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 400;
+}
+
+.lesson-diagram-node:hover,
+.lesson-diagram-node.selected {
+    background: var(--primary-light);
+}
+
+.lesson-diagram-node:focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.lesson-diagram li::before {
+    content: counter(diagram-node);
+    position: absolute;
+    top: 10px;
+    left: 14px;
+    display: grid;
+    width: 24px;
+    height: 24px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--primary-light);
+    color: var(--primary-hover);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.lesson-diagram li:not(:last-child)::after {
+    content: "→";
+    position: absolute;
+    top: 50%;
+    right: -25px;
+    color: var(--primary);
+    font-size: 24px;
+    font-weight: 700;
+    transform: translateY(-50%);
+}
+
+.lesson-diagram-label {
+    color: var(--primary-hover);
 }
 
 .lesson-diagram li p {
-    margin-top: 5px;
+    margin: 8px 0 0;
     color: var(--muted);
+}
+
+.lesson-diagram-detail {
+    min-height: 48px;
+    margin-top: 8px;
+    padding: 14px 16px;
+    border-left: 4px solid var(--primary);
+    border-radius: 8px;
+    background: var(--primary-light);
+}
+
+@media (max-width: 700px) {
+    .lesson-diagram {
+        flex-direction: column;
+        gap: 28px;
+    }
+
+    .lesson-diagram li:not(:last-child)::after {
+        content: "↓";
+        top: auto;
+        right: 50%;
+        bottom: -28px;
+        transform: translateX(50%);
+    }
 }
 
 .lesson-card-number,
