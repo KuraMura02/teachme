@@ -10,10 +10,20 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
+import os
 from pathlib import Path
+from dotenv import load_dotenv
 
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Загрузка переменных из локального .env
+load_dotenv(BASE_DIR / ".env")
+
+# Настройки генерации через Gemini
+TEACHME_MODE = os.getenv("TEACHME_MODE", "demo").strip().lower()
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "")
+GEMINI_TIMEOUT_SECONDS = os.getenv("GEMINI_TIMEOUT_SECONDS", "25")
 
 
 # Quick-start development settings - unsuitable for production
@@ -121,3 +131,21 @@ STATIC_URL = 'static/'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {
+        'lesson_console': {
+            'class': 'logging.StreamHandler',
+            'level': 'INFO',
+        },
+    },
+    'loggers': {
+        'study.lesson': {
+            'handlers': ['lesson_console'],
+            'level': 'INFO',
+            'propagate': False,
+        },
+    },
+}

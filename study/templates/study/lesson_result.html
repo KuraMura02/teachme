@@ -1,0 +1,207 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    {% load static %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Урок — {{ source.title }} — Teach Me</title>
+    <link rel="stylesheet" href="{% static 'study/style.css' %}">
+</head>
+<body>
+    <main>
+        <p>
+            <a href="{% url 'source_detail' source.pk %}">
+                ← Назад к конспекту
+            </a>
+        </p>
+
+        <h1>{{ source.title }}</h1>
+        <p>Учебный урок на основе вашего конспекта</p>
+
+        {% if error %}
+            <section role="alert">
+                <h2>Не удалось создать урок</h2>
+                <p>{{ error }}</p>
+                <a href="{% url 'source_detail' source.pk %}">
+                    Вернуться к конспекту
+                </a>
+            </section>
+        {% else %}
+
+            <!-- Объяснение -->
+            <section>
+                <h2>Объяснение</h2>
+                <p>{{ lesson.explanation|linebreaksbr }}</p>
+            </section>
+
+            {{ lesson.visualization|json_script:"lesson-visualization-data" }}
+            <section class="lesson-visualization" id="lesson-visualization" hidden>
+                <h2 data-visualization-title></h2>
+                <p data-visualization-description></p>
+                <div class="visualization-content" data-visualization-content></div>
+            </section>
+
+            <!-- Схема -->
+            <section>
+                <h2>Схема</h2>
+                <ol class="lesson-diagram">
+                    {% for step in lesson.diagram %}
+                        <li>
+                            <strong>{{ step.label }}</strong>
+                            <p>{{ step.description }}</p>
+                        </li>
+                    {% endfor %}
+                </ol>
+            </section>
+
+            <!-- Карточки -->
+            <section>
+                <h2>Карточки для повторения</h2>
+                <p>Нажмите на вопрос, чтобы открыть ответ.</p>
+
+                {% for card in lesson.cards %}
+                    <article class="lesson-card">
+                        <div class="lesson-card-number">
+                            Карточка {{ forloop.counter }}
+                        </div>
+
+                        <details>
+                            <summary>{{ card.question }}</summary>
+
+                            <div class="lesson-answer">
+                                <p><strong>Ответ</strong></p>
+                                <p>{{ card.answer|linebreaksbr }}</p>
+
+                                <div class="lesson-quote">
+                                    <p><strong>Цитата из конспекта</strong></p>
+                                    <p>{{ card.source_quote }}</p>
+                                </div>
+                            </div>
+                        </details>
+                    </article>
+                {% endfor %}
+            </section>
+
+            <!-- Мини-тест -->
+            <section>
+                <h2>Проверьте себя</h2>
+                <p>Выберите правильный вариант ответа.</p>
+
+                {% for item in lesson.questions %}
+                    <article class="lesson-question">
+                        <p class="lesson-question-number">
+                            Вопрос {{ forloop.counter }}
+                        </p>
+
+                        <h3>{{ item.question }}</h3>
+
+                        <fieldset class="lesson-options">
+                            <legend>Варианты ответа</legend>
+
+                            {% for option in item.options %}
+                                <div class="lesson-option">
+                                    <input
+                                        type="radio"
+                                        id="question-{{ forloop.parentloop.counter }}-option-{{ forloop.counter }}"
+                                        name="question-{{ forloop.parentloop.counter }}"
+                                        value="{{ forloop.counter }}"
+                                        data-correct="{{ option.correct|yesno:'true,false' }}"
+                                    >
+
+                                    <label for="question-{{ forloop.parentloop.counter }}-option-{{ forloop.counter }}">
+                                        {{ option.label }}
+                                    </label>
+                                </div>
+
+                                <div
+                                    class="option-feedback"
+                                    data-option="{{ forloop.counter }}"
+                                    hidden
+                                    role="status"
+                                >
+                                    <strong class="feedback-title"></strong>
+                                    <p>{{ option.feedback }}</p>
+                                </div>
+                            {% endfor %}
+                        </fieldset>
+                    </article>
+                {% endfor %}
+            </section>
+
+            <!-- Кейс -->
+            <section>
+                <h2>Практический кейс</h2>
+
+                <h3>Ситуация</h3>
+                <p>{{ lesson.case.scenario|linebreaksbr }}</p>
+
+                <label for="case-answer">Ваш ответ</label>
+                <textarea id="case-answer" rows="5"></textarea>
+                <button
+                    type="button"
+                    id="compare-case-answer"
+                    aria-controls="case-analysis"
+                    aria-expanded="false"
+                >Сравнить с разбором</button>
+
+                <div id="case-analysis" hidden>
+                    <h3>Разбор</h3>
+                    <p>{{ lesson.case.analysis|linebreaksbr }}</p>
+                    <p>Ваш ответ остаётся выше для сравнения.</p>
+                </div>
+            </section>
+
+        {% endif %}
+
+        <p>
+            <a href="{% url 'source_detail' source.pk %}">
+                ← Вернуться к конспекту
+            </a>
+        </p>
+    </main>
+
+    {% if not error %}
+        <script src="{% static 'study/js/visualizations.js' %}" defer></script>
+        <script>
+            document.querySelectorAll(".lesson-question").forEach((question) => {
+                const inputs = question.querySelectorAll('input[type="radio"]');
+
+                inputs.forEach((input) => {
+                    input.addEventListener("change", () => {
+                        question.querySelectorAll(".lesson-option").forEach((option) => {
+                            option.classList.remove("correct", "incorrect");
+                        });
+
+                        question.querySelectorAll(".option-feedback").forEach((feedback) => {
+                            feedback.hidden = true;
+                        });
+
+                        const selected = input.closest(".lesson-option");
+                        const feedback = question.querySelector(
+                            `.option-feedback[data-option="${input.value}"]`
+                        );
+
+                        const correct = input.dataset.correct === "true";
+
+                        selected.classList.add(correct ? "correct" : "incorrect");
+
+                        if (feedback) {
+                            feedback.hidden = false;
+                            feedback.querySelector(".feedback-title").textContent =
+                                correct ? "Правильно!" : "Неправильно. Разбор:";
+                        }
+                    });
+                });
+            });
+
+            const compareButton = document.getElementById("compare-case-answer");
+            const caseAnalysis = document.getElementById("case-analysis");
+            compareButton.addEventListener("click", () => {
+                caseAnalysis.hidden = false;
+                compareButton.setAttribute("aria-expanded", "true");
+            });
+        </script>
+    {% endif %}
+</body>
+</html>

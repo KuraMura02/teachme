@@ -8,7 +8,12 @@ from django.views.decorators.http import require_POST
 from .demo import DEMO_TEXT, DEMO_TITLE
 from .forms import CardEditForm, SourceForm
 from .models import Flashcard, Source
-from .services import GenerationError, generate_cards
+from .services import (
+    GenerationError,
+    _log_visualization,
+    generate_cards,
+    generate_lesson,
+)
 
 
 def home(request):
@@ -117,6 +122,40 @@ def source_detail(request, pk):
             "verified_count": verified_count,
             "pending_count": pending_count,
         },
+    )
+
+
+@require_POST
+def source_lesson(request, pk):
+    source = get_object_or_404(Source, pk=pk)
+
+    try:
+        lesson = generate_lesson(source.text)
+    except GenerationError as exc:
+        _log_visualization(
+            "source_lesson_context",
+            outcome="generation_error",
+        )
+        return render(
+            request,
+            "study/lesson_result.html",
+            {"source": source, "error": str(exc)},
+            status=503,
+        )
+
+    visualization = lesson.get("visualization") if isinstance(lesson, dict) else None
+    if visualization is None:
+        _log_visualization(
+            "template_context",
+            outcome="missing_from_lesson",
+        )
+    else:
+        _log_visualization("template_context", visualization, "passed_to_template")
+
+    return render(
+        request,
+        "study/lesson_result.html",
+        {"source": source, "lesson": lesson},
     )
 
 
